@@ -1,0 +1,78 @@
+iptables FORWARD / tc qdisc proof (4-netns isolated shared-bottleneck topology)
+Rules in ns_router (policy ACCEPT): -s 10.77.1.0/24 -d 10.77.2.0/24 -j DROP ; -s 10.77.2.0/24 -d 10.77.1.0/24 -j DROP
+Both DROP rules must remain at 0 packets / 0 bytes: sender and receiver never exchange packets directly.
+
+--- BEFORE official runs (topology_start.txt) ---
+== qdisc veth_bn ==
+qdisc netem 1: root refcnt 15 limit 1000 delay 3ms
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc tbf 10: parent 1:1 rate 25Mbit burst 2Kb lat 15.1ms 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== qdisc veth_r2 ==
+qdisc netem 8011: root refcnt 15 limit 1000 delay 3ms
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== iptables FORWARD ==
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       0    --  *      *       10.77.1.0/24         10.77.2.0/24        
+    0     0 DROP       0    --  *      *       10.77.2.0/24         10.77.1.0/24
+
+--- AFTER official runs (topology_end.txt) ---
+== qdisc veth_bn ==
+qdisc netem 1: root refcnt 15 limit 1000 delay 3ms
+ Sent 9003781916 bytes 11319072 pkt (dropped 3284, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc tbf 10: parent 1:1 rate 25Mbit burst 2Kb lat 15.1ms 
+ Sent 9003781916 bytes 11319072 pkt (dropped 3603, overlimits 41585898 requeues 0) 
+ backlog 0b 0p requeues 0
+== qdisc veth_r2 ==
+qdisc netem 8011: root refcnt 15 limit 1000 delay 3ms
+ Sent 539516930 bytes 8172033 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== iptables FORWARD ==
+Chain FORWARD (policy ACCEPT 19M packets, 9274M bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       0    --  *      *       10.77.1.0/24         10.77.2.0/24        
+    0     0 DROP       0    --  *      *       10.77.2.0/24         10.77.1.0/24
+
+--- BEFORE 3-block pre-capture (blocks 0..2; topology_pre3_start.txt) ---
+== qdisc veth_bn ==
+qdisc netem 1: root refcnt 15 limit 1000 delay 3ms
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc tbf 10: parent 1:1 rate 25Mbit burst 2Kb lat 15.1ms 
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== qdisc veth_r2 ==
+qdisc netem 8013: root refcnt 15 limit 1000 delay 3ms
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== iptables FORWARD ==
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       0    --  *      *       10.77.1.0/24         10.77.2.0/24        
+    0     0 DROP       0    --  *      *       10.77.2.0/24         10.77.1.0/24
+
+--- AFTER 3-block pre-capture (topology_pre3_end.txt) ---
+== qdisc veth_bn ==
+qdisc netem 1: root refcnt 15 limit 1000 delay 3ms
+ Sent 35849360 bytes 45944 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc tbf 10: parent 1:1 rate 25Mbit burst 2Kb lat 15.1ms 
+ Sent 35849360 bytes 45944 pkt (dropped 0, overlimits 149206 requeues 0) 
+ backlog 0b 0p requeues 0
+== qdisc veth_r2 ==
+qdisc netem 8013: root refcnt 15 limit 1000 delay 3ms
+ Sent 2349928 bytes 35604 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+== iptables FORWARD ==
+Chain FORWARD (policy ACCEPT 81530 packets, 37M bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 DROP       0    --  *      *       10.77.1.0/24         10.77.2.0/24        
+    0     0 DROP       0    --  *      *       10.77.2.0/24         10.77.1.0/24
+
+drop_ok(start/end/pre3_start/pre3_end) = True/True/True/True
+iptables_drop_0_0 = True
